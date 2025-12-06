@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Drive-time Population Demo</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet/dist/leaflet.css"
+  />
+  <style>
+    html, body, #map {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  // Create the map centred on Toronto
+  const map = L.map('map').setView([43.653, -79.383], 11);
+
+  // Add a base layer (OpenStreetMap)
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19
+  }).addTo(map);
+
+  let isoLayer = null;
+
+  map.on('click', async (e) => {
+    const distance_km = 5; // fixed for now
+
+    const body = {
+      lat: e.latlng.lat,
+      lng: e.latlng.lng,
+      distance_km
+    };
+
+    try {
+      const res = await fetch('/isochrone', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+
+      if (isoLayer) {
+        map.removeLayer(isoLayer);
+      }
+
+      // Draw the isochrone polygon
+      isoLayer = L.geoJSON(data.isochrone).addTo(map);
+
+      alert(`Population within ${distance_km} km drive: ${data.population.toLocaleString()}`);
+    } catch (err) {
+      console.error(err);
+      alert('Error calling API. Check that node index.js is running.');
+    }
+  });
+</script>
+</body>
+</html>
